@@ -1,4 +1,4 @@
-import pygame
+import pygame,random
 pygame.init()
 
 WIDTH = 864
@@ -18,16 +18,35 @@ flappy_up_img = pygame.image.load("flappyup.png")
 run = True
 pipe_delay = 3000
 last_pipe = pygame.time.get_ticks()- pipe_delay
-
+game_over = False
 
 class Bird(pygame.sprite.Sprite):
-    def __init__(self,image,x,y):
+    def __init__(self,x,y):
         super().__init__()
-        self.image = image
+        self.images = [flappy_img,flappy_up_img,flappy_up_img]
+        self.index = 0
+        self.image = self.images[self.index]
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
-bird1 = Bird(flappy_img,150,375)
+        self.velocity = 0
+        self.counter = 0
+
+    def update(self):
+        self.counter += 1
+        if self.counter == 5:
+            if self.velocity <5:
+                self.velocity += 0.1
+            self.rect.y += self.velocity
+            if pygame.mouse.get_pressed()[0]:
+                self.velocity = -5
+            self.counter = 0 
+            self.index += 1
+            if self.index == 3:
+                self.index = 0
+            self.image = self.images[self.index]
+
+bird1 = Bird(150,375)
 bird_group = pygame.sprite.Group()
 bird_group.add(bird1)
 
@@ -37,18 +56,17 @@ class Pipe(pygame.sprite.Sprite):
         self.image = image
         self.rect = self.image.get_rect()
         if direction == "up":
-            pass
-        else:
-            pass            
-        self.rect.x = x
-        self.rect.y = y
+            self.image = pygame.transform.flip(self.image,False,True)
+            self.rect.bottomleft = (x,y)
+        else:    
+            self.rect.x = x
+            self.rect.y = y
     
     def update(self):
         self.rect.x -= 1
 
-pipe1 = Pipe(pipe_img,400,375)
 pipe_group = pygame.sprite.Group()
-pipe_group.add(pipe1)
+
 
 while run == True:
     screen.blit(sky_img,(0,0))
@@ -56,15 +74,28 @@ while run == True:
     screen.blit(ground_img,(0,650))
     bird_group.draw(screen)
     pipe_group.update()
+    bird_group.update()
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             run = False
 
-    if pygame.time.get_ticks() - last_pipe >= 3000:
-        pipe_top = Pipe(pipe_img,864,275)
-        pipe_bottom = Pipe(pipe_img,864,375)
+    if pygame.time.get_ticks() - last_pipe >= 2000:
+        variance = random.randint(-175,175)
+        pipe_top = Pipe(pipe_img,864,275 + variance,"up")
+        pipe_bottom = Pipe(pipe_img,864,475 + variance,"down")
         pipe_group.add(pipe_top)
         pipe_group.add(pipe_bottom)
         last_pipe = pygame.time.get_ticks()
+    
+    if len(pipe_group) > 0:
+        if pygame.sprite.groupcollide(pipe_group,bird_group,False,False):
+            game_over = True
+
+    
+    if game_over == True:
+        font = pygame.font.SysFont("Oswald",90)
+        text = font.render("!GAME OVER!",True,"red")
+        screen.blit(text,(230,375))
+
     pygame.display.update()
