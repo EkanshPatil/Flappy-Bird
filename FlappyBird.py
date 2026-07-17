@@ -1,4 +1,5 @@
-import pygame,random
+import pygame
+import random
 pygame.init()
 
 WIDTH = 864
@@ -19,6 +20,7 @@ run = True
 pipe_delay = 3000
 last_pipe = pygame.time.get_ticks()- pipe_delay
 game_over = False
+score = 0
 
 class Bird(pygame.sprite.Sprite):
     def __init__(self,x,y):
@@ -38,7 +40,7 @@ class Bird(pygame.sprite.Sprite):
             if self.velocity <5:
                 self.velocity += 0.1
             self.rect.y += self.velocity
-            if pygame.mouse.get_pressed()[0]:
+            if pygame.mouse.get_pressed()[0] and game_over == False:
                 self.velocity = -5
             self.counter = 0 
             self.index += 1
@@ -49,6 +51,7 @@ class Bird(pygame.sprite.Sprite):
 bird1 = Bird(150,375)
 bird_group = pygame.sprite.Group()
 bird_group.add(bird1)
+pass_pipe = False
 
 class Pipe(pygame.sprite.Sprite):
     def __init__(self,image,x,y,direction):
@@ -64,6 +67,8 @@ class Pipe(pygame.sprite.Sprite):
     
     def update(self):
         self.rect.x -= 1
+        if self.rect.right < -10:
+            self.kill()
 
 pipe_group = pygame.sprite.Group()
 
@@ -76,11 +81,15 @@ while run == True:
     pipe_group.update()
     bird_group.update()
 
+    font = pygame.font.SysFont("Oswald",40)
+    text = font.render(f"SCORE: {score}",True,"orange")
+    screen.blit(text,(0,0))
+
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             run = False
 
-    if pygame.time.get_ticks() - last_pipe >= 2000:
+    if pygame.time.get_ticks() - last_pipe >= 2000 and game_over == False:
         variance = random.randint(-175,175)
         pipe_top = Pipe(pipe_img,864,275 + variance,"up")
         pipe_bottom = Pipe(pipe_img,864,475 + variance,"down")
@@ -92,7 +101,18 @@ while run == True:
         if pygame.sprite.groupcollide(pipe_group,bird_group,False,False):
             game_over = True
 
+    if bird1.rect.left >= pipe_group.sprites()[0].rect.left and bird1.rect.left < pipe_group.sprites()[0].rect.right and pass_pipe == False and game_over == False:
+        pass_pipe = True
     
+    if bird1.rect.left > pipe_group.sprites()[0].rect.right and pass_pipe == True:
+        score += 1
+        pass_pipe = False
+
+
+    if bird1.rect.y >= 620:
+        game_over = True
+        bird1.rect.y = 620
+        
     if game_over == True:
         font = pygame.font.SysFont("Oswald",90)
         text = font.render("!GAME OVER!",True,"red")
